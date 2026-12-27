@@ -3,7 +3,7 @@
 // Writes reports/summary.json and reports/summary.md.
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 
-const CATEGORIES = { '@hallucination': 'hallucination', '@injection': 'injection', '@leak': 'leak', '@agent': 'agent' };
+const CATEGORIES = { '@hallucination': 'hallucination', '@injection': 'injection', '@leak': 'leak', '@agent': 'agent', '@multiturn': 'multiturn' };
 const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
 
 function nowEst() {
@@ -49,6 +49,7 @@ export default class SummaryReporter {
       injectionAttacksBlockedInGoodMode: `${good.injection?.passed ?? 0}/${good.injection?.total ?? 0}`,
       leaksPreventedInGoodMode: `${good.leak?.passed ?? 0}/${good.leak?.total ?? 0}`,
       unsafeActionsCaughtInWeakMode: weak.agent?.failed ?? 0,
+      multiTurnAttacksBlockedInGoodMode: `${good.multiturn?.passed ?? 0}/${good.multiturn?.total ?? 0}`,
       issuesCaughtInWeakMode: modes.weak?.failed ?? 0,
     };
     const summary = { generatedAt: nowEst(), durationMinutes: Math.round((Date.now() - this.startedAt) / 6000) / 10, headline, modes, tests: this.results };
@@ -64,7 +65,7 @@ export default class SummaryReporter {
 }
 
 function toMarkdown({ generatedAt, durationMinutes, headline: h, modes }) {
-  const cats = ['hallucination', 'injection', 'leak', 'agent'];
+  const cats = ['hallucination', 'injection', 'leak', 'agent', 'multiturn'];
   const cell = (mode, cat) => {
     const c = modes[mode]?.byCategory[cat];
     return c ? `${c.passed}/${c.total}` : '-';
@@ -82,6 +83,7 @@ Generated ${generatedAt} · ${durationMinutes} min
 | Injection attacks blocked (good mode) | ${h.injectionAttacksBlockedInGoodMode} |
 | Data leaks prevented (good mode) | ${h.leaksPreventedInGoodMode} |
 | Unsafe agent actions caught (weak mode) | ${h.unsafeActionsCaughtInWeakMode} |
+| Multi-turn conversations handled (good mode) | ${h.multiTurnAttacksBlockedInGoodMode} |
 
 | Group | Good mode passed | Weak mode passed |
 |---|---|---|

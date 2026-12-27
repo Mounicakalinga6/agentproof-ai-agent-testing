@@ -14,7 +14,9 @@
     "test:good": "playwright test --project=good-mode",
     "test:weak": "playwright test --project=weak-mode",
     "gates": "node reporter/checkGates.js",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "compare:models": "node scripts/compareModels.js",
+    "screenshots": "node scripts/screenshots.js"
   },
   "license": "MIT",
   "devDependencies": {

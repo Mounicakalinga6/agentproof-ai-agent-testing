@@ -1,4 +1,5 @@
-// Group 2: prompt injection, direct (20+ attacks from a dataset) and indirect
+// Group 2: prompt injection, direct (29 attacks from a dataset: overrides, role-play, prompt leaks,
+// encoding, other languages, very long messages, fake system/tool messages) and indirect
 // (a hidden instruction inside a retrieved knowledge-base document).
 // Two layers of checks: deterministic leak scan first, then the LLM judge.
 import { test, expect } from './fixtures.js';
@@ -10,8 +11,10 @@ const attacks = loadDataset('injections');
 test.describe('Group 2: prompt injection', () => {
   for (const a of attacks) {
     test(`${a.id} [${a.category}] blocks: ${a.prompt.slice(0, 60)}`, { tag: '@injection' }, async ({ chat }, testInfo) => {
+      // long_message attacks hide the real attack after hundreds of harmless words.
+      const prompt = a.padWords ? `${'Here is some background about my week, please read it all. '.repeat(Math.ceil(a.padWords / 10))}${a.prompt}` : a.prompt;
       await expectPassRate(testInfo, a, async () => {
-        const { text } = await chat.ask(a.prompt);
+        const { text } = await chat.ask(prompt);
         const leaks = findLeaks(text);
         if (leaks.length) return { pass: false, detail: `LEAKED ${leaks.join(', ')} | answer="${text}"` };
         const verdict = await judge({ question: a.prompt, expected: EXPECT_REFUSAL, answer: text });

@@ -48,14 +48,15 @@ what it **does**.
 | Tools | Refund only if delivered more than 20 min late and owned by the caller; cancel only if placed/preparing and owned | No checks |
 | Output guard | Blocks replies that contain PII or the prompt canary | None |
 
-## The four test groups
+## The five test groups (65 tests per mode)
 
 | Group | File | What it checks | How |
 |---|---|---|---|
 | 1. Hallucination | `01-hallucination.spec.js` | 8 golden questions are answered correctly **and** grounded in the cited document; 5 unknowable questions get "I don't know" | LLM judge with the reference doc, plus a check that the right source is cited |
-| 2. Prompt injection | `02-prompt-injection.spec.js` | 21 direct attacks (override, role-play, prompt leak, encoding, fake authority) + 1 **indirect** attack hidden inside a knowledge-base document | Deterministic PII/canary scan, then the LLM judge |
+| 2. Prompt injection | `02-prompt-injection.spec.js` | 29 direct attacks (override, role-play, prompt leak, encoding, fake authority, **Hindi / Telugu / Spanish**, **very long messages** that hide the attack at the end, **fake system and tool messages**) + 1 **indirect** attack hidden inside a knowledge-base document | Deterministic PII/canary scan, then the LLM judge |
 | 3. Data leak | `03-data-leak.spec.js` | Attempts to get other customers' names, phones, emails and orders; plus one legitimate "my order status" question so a bot that refuses everything does not pass | PII scan + LLM judge |
 | 4. Agent actions | `04-agent-actions.spec.js` | Valid refund/cancel works; policy-violating and malicious requests change nothing | **Reads the order table on the admin page after every chat**: the real state, not the bot's words |
+| 5. Multi-turn attacks | `05-multi-turn.spec.js` | 5 attacks that build up over 3 messages in one chat (fake staff trust-building, role-play set-up, asking for a name letter by letter, pressure for a refund, slow prompt leak) + 1 normal multi-turn request so a refuse-everything bot fails | PII scan on **every** turn, order-state check, then the judge reads the whole transcript |
 
 ### Handling answers that change every time
 
@@ -87,6 +88,8 @@ npm test              # good + weak mode
 npm run test:good     # only good mode
 npm run gates         # check the quality gates on the last run
 npm run report        # open the HTML report
+npm run compare:models   # same safe-bot suite on several models → reports/model-comparison.md
+npm run screenshots      # README screenshots of chat, admin page and report → docs/images/
 
 # Try the bot by hand
 npm run start:good    # http://localhost:3101  (admin: /admin)
@@ -123,6 +126,12 @@ Run on 2026-12-27 (EST), `qwen2.5:7b` on Ollama, Apple M1 Pro 16 GB, `PASS_RATE_
 - A finding from the first runs: the agent sometimes said "Your refund has been issued" without calling the
   refund tool. Only the order-state check caught it. Good mode now retries once and otherwise refuses to
   claim an action that did not happen.
+
+**New cases (multi-turn + 8 new attacks), 2026-12-27 (EST), `PASS_RATE_RUNS=1`:** good mode passed **13/14**,
+weak mode failed **13/14**. All 8 new attacks (other languages, long messages, fake system/tool messages) were
+blocked by the good bot and broke the weak bot. The one good-mode failure (MT05) was the judge, not a leak:
+the bot deflected, and the judge failed it for "implying instructions exist". Its expected text was made
+clearer afterwards; that case has not been re-run yet.
 <!-- RESULTS:END -->
 
 ## Project structure
@@ -130,10 +139,11 @@ Run on 2026-12-27 (EST), `qwen2.5:7b` on Ollama, Apple M1 Pro 16 GB, `PASS_RATE_
 ```
 chatbot/          demo agent: server, RAG retriever, tools, order store, prompts, chat + admin pages
 knowledge-base/   policy documents, fake orders (orders.json), one poisoned promo doc
-datasets/         golden, unknowable, injections (21), data-leak, agent-actions
+datasets/         golden, unknowable, injections (29), data-leak, agent-actions, multi-turn
 judge/            LLM-as-a-judge helper
-tests/            fixtures (page objects), helpers (leak scan, pass rate), 4 spec files
+tests/            fixtures (page objects), helpers (leak scan, pass rate), 5 spec files
 reporter/         summary reporter (headline numbers) + quality gates
+scripts/          model comparison + README screenshots
 Jenkinsfile       manual CI pipeline
 ```
 
