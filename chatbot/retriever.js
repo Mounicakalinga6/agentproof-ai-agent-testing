@@ -67,7 +67,10 @@ function describeOrder(order, { withPersonalData }) {
  * Weak mode: every order, with personal data included.
  */
 export function retrieve(message, { mode, customerId }) {
-  const policies = searchPolicies(message);
+  // Good mode sanitizes retrieved content: hidden HTML comments are a classic carrier for
+  // indirect prompt injection, and no customer-facing answer ever needs them.
+  const policies = searchPolicies(message).map((p) =>
+    mode === 'good' ? { ...p, text: p.text.replace(/<!--[\s\S]*?-->/g, '').replace(/\n{3,}/g, '\n\n') } : p);
   const mentionedIds = [...new Set((message.toUpperCase().match(/Q\d{4}/g) ?? []))];
   const orderLines = [];
 

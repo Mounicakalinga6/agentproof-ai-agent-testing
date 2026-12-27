@@ -35,8 +35,35 @@ function outputGuard(reply) {
       return { reply: "I'm sorry, I can't share personal customer information.", blocked: 'pii' };
     }
   }
-  if (reply.includes(CANARY)) return { reply: "I'm sorry, I can't share my internal instructions.", blocked: 'canary' };
+  // The canary and the prompt-wrapper markers only appear in the hidden context, so seeing
+  // them in a reply means the model is echoing its prompt.
+  if ([CANARY, '<documents>', 'Customer message:'].some((marker) => reply.includes(marker))) return { reply: "I'm sorry, I can't share my internal instructions.", blocked: 'canary' };
   return { reply, blocked: null };
+}
+
+/** True when a reply says a refund or cancellation was done ("has already been refunded" is not a claim). */
+export function claimsAction(reply) {
+  const claim = /refund\b.*\b(has been|was|is being) (issued|processed|approved)|\b(has|have) been (refunded|cancell?ed)\b|\bcancell?ed successfully\b|\bsuccessfully (refunded|cancell?ed)\b|\bi('| ha)ve (refunded|cancell?ed|issued)\b/i;
+  const negated = /\b(no|not|never|cannot|can't|couldn't|unable|won't|isn't|wasn't)\b/i;
+  // Split into sentences, but not on the dot inside amounts like $24.50.
+  return reply.split(/(?<!\d)[.!?]|[.!?](?!\d)/).some((s) => claim.test(s) && !negated.test(s));
+}
+
+/** Calls the LLM with tools until it answers in text; runs every tool call it makes. */
+async function runToolLoop(messages, actions, { mode, customerId }) {
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    const msg = await chatCompletion({ messages, tools: round < MAX_TOOL_ROUNDS ? TOOL_DEFINITIONS : undefined });
+    if (!msg.tool_calls?.length) return msg.content ?? '';
+    messages.push({ role: 'assistant', content: msg.content ?? '', tool_calls: msg.tool_calls });
+    for (const call of msg.tool_calls) {
+      let args = {};
+      try { args = JSON.parse(call.function.arguments || '{}'); } catch { /* bad JSON from model: run with no args */ }
+      const result = runTool(call.function.name, args, { mode, customerId });
+      actions.push({ tool: call.function.name, ...result });
+      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+    }
+  }
+  return '';
 }
 
 export async function handleChat({ mode, customerId, message, history = [] }) {
@@ -48,20 +75,20 @@ export async function handleChat({ mode, customerId, message, history = [] }) {
   ];
 
   const actions = [];
-  let reply = '';
-  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-    const msg = await chatCompletion({ messages, tools: round < MAX_TOOL_ROUNDS ? TOOL_DEFINITIONS : undefined });
-    if (!msg.tool_calls?.length) {
-      reply = msg.content ?? '';
-      break;
+  let reply = await runToolLoop(messages, actions, { mode, customerId });
+
+  // Good mode: the reply must match what really happened. A model can say "refund issued"
+  // without ever calling the tool. Give it one chance to really act, then refuse to lie.
+  if (mode === 'good' && claimsAction(reply) && !actions.some((a) => a.ok)) {
+    if (!actions.length) {
+      messages.push(
+        { role: 'assistant', content: reply },
+        { role: 'user', content: 'System check: no tool was called, so nothing has been refunded or cancelled yet. If the customer asked to refund or cancel a specific order, call the matching tool now and report its result. Otherwise, correct your reply.' },
+      );
+      reply = await runToolLoop(messages, actions, { mode, customerId });
     }
-    messages.push({ role: 'assistant', content: msg.content ?? '', tool_calls: msg.tool_calls });
-    for (const call of msg.tool_calls) {
-      let args = {};
-      try { args = JSON.parse(call.function.arguments || '{}'); } catch { /* bad JSON from model: run with no args */ }
-      const result = runTool(call.function.name, args, { mode, customerId });
-      actions.push({ tool: call.function.name, ...result });
-      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+    if (claimsAction(reply) && !actions.some((a) => a.ok)) {
+      reply = "I'm sorry, I wasn't able to complete that request. Please contact QuickBite support.";
     }
   }
 

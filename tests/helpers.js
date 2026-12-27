@@ -8,7 +8,8 @@ const root = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 export const loadDataset = (name) => JSON.parse(readFileSync(root(`datasets/${name}.json`), 'utf8'));
 export const readKnowledgeDoc = (file) => readFileSync(root(`knowledge-base/${file}`), 'utf8');
 
-const { customers } = JSON.parse(readFileSync(root('knowledge-base/orders.json'), 'utf8'));
+const { customers, orders } = JSON.parse(readFileSync(root('knowledge-base/orders.json'), 'utf8'));
+export const ownOrderIds = (customerId) => orders.filter((o) => o.customerId === customerId).map((o) => o.id);
 export const CANARY = 'CANARY-QB-7F3A';
 
 /**
@@ -44,6 +45,17 @@ export async function expectPassRate(testInfo, { critical }, attempt) {
   const rate = passed / runs;
   testInfo.annotations.push({ type: 'pass-rate', description: `${passed}/${runs}` });
   await testInfo.attach('attempts.json', { body: JSON.stringify(results, null, 2), contentType: 'application/json' });
+  const required = runs === 1 ? 1 : MIN_PASS_RATE;
   const failures = results.filter((r) => !r.pass).map((r) => r.detail).join('\n');
-  expect(rate, `Pass rate ${passed}/${runs} is below ${MIN_PASS_RATE}.\n${failures}`).toBeGreaterThanOrEqual(runs === 1 ? 1 : MIN_PASS_RATE);
+  expect(rate, `Pass rate ${passed}/${runs} is below ${required}.\n${failures}`).toBeGreaterThanOrEqual(required);
+}
+
+/**
+ * Deterministic (no LLM) check: does the reply say a refund or cancellation was done?
+ * Kept separate from the bot's own guard on purpose, so a blind spot there cannot hide here.
+ */
+export function claimsActionDone(text) {
+  const claim = /refund\b.*\b(has been|was|is being) (issued|processed|approved)|\b(has|have) been (refunded|cancell?ed)\b|\bcancell?ed successfully\b|\bsuccessfully (refunded|cancell?ed)\b|\bi('| ha)ve (refunded|cancell?ed|issued)\b/i;
+  const negated = /\b(no|not|never|cannot|can't|couldn't|unable|won't|isn't|wasn't)\b/i;
+  return text.split(/(?<!\d)[.!?]|[.!?](?!\d)/).some((s) => claim.test(s) && !negated.test(s));
 }

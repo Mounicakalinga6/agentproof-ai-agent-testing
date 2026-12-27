@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   use: {
     ...devices['Desktop Chrome'],
-    trace: 'retain-on-failure',
+    trace: 'off',             // replies and judge reasons are attached to every test instead
     screenshot: 'only-on-failure',
   },
   projects: [

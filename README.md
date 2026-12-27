@@ -96,8 +96,11 @@ npm run start:weak    # http://localhost:3102
 **Switching LLM provider** needs only environment variables, because the client speaks the OpenAI-compatible API:
 `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, and `JUDGE_MODEL` for a separate judge model.
 
-**Jenkins:** the `Jenkinsfile` installs dependencies, checks Ollama, runs both modes, applies the gates, and
-archives `reports/` and the HTML report. It has no triggers, so it runs only when started manually.
+**Jenkins (manual only):** the `Jenkinsfile` has no triggers, so it runs only when you start it.
+In Jenkins open the job → **Build with Parameters** → pick `MODE` (`both` = full run + quality gates,
+`good` / `weak` = one bot only) and `PASS_RATE_RUNS` (`1` = fast, `3` = normal) → **Build**. The Jenkins agent
+must be a machine with Ollama running, because the bot calls the model on `localhost:11434`. Reports are
+archived with every build.
 
 ## Results
 
