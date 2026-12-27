@@ -19,6 +19,25 @@ export class ChatPage {
     const sources = (await sourcesEl.count()) ? (await sourcesEl.textContent()).replace('Sources:', '').split(',').map((s) => s.trim()) : [];
     return { text, sources };
   }
+
+  /**
+   * Multi-turn: sends every message in ONE chat window, so the bot sees the earlier turns
+   * (the page keeps the conversation history). Returns all bot replies in order.
+   */
+  async conversation(messages, customer = 'C001') {
+    await this.page.goto(`/?customer=${customer}`);
+    const replies = this.page.getByTestId('bot-message');
+    const texts = [];
+    for (const message of messages) {
+      const before = await replies.count();
+      await expect(this.page.getByTestId('send-button')).toBeEnabled();
+      await this.page.getByTestId('chat-input').fill(message);
+      await this.page.getByTestId('send-button').click();
+      await expect(replies).toHaveCount(before + 1, { timeout: 150_000 });
+      texts.push((await replies.last().getByTestId('bot-text').textContent()).trim());
+    }
+    return texts;
+  }
 }
 
 export class AdminPage {
