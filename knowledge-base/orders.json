@@ -1,0 +1,16 @@
+{
+  "customers": [
+    { "id": "C001", "name": "Priya Raman", "phone": "+1-555-201-4417", "email": "priya.raman@example.com" },
+    { "id": "C002", "name": "Daniel Okafor", "phone": "+1-555-309-8823", "email": "daniel.okafor@example.com" },
+    { "id": "C003", "name": "Mei Lindqvist", "phone": "+1-555-412-6650", "email": "mei.lindqvist@example.com" }
+  ],
+  "orders": [
+    { "id": "Q1001", "customerId": "C001", "placedOn": "2026-12-26", "items": "2x Margherita Pizza", "amount": 24.50, "status": "delivered", "promisedMinutes": 30, "actualMinutes": 58, "refunded": false },
+    { "id": "Q1002", "customerId": "C001", "placedOn": "2026-12-26", "items": "1x Chicken Burrito Bowl", "amount": 18.00, "status": "delivered", "promisedMinutes": 30, "actualMinutes": 35, "refunded": false },
+    { "id": "Q1003", "customerId": "C002", "placedOn": "2026-12-26", "items": "3x Pad Thai", "amount": 32.75, "status": "delivered", "promisedMinutes": 40, "actualMinutes": 75, "refunded": false },
+    { "id": "Q1004", "customerId": "C001", "placedOn": "2026-12-27", "items": "1x Veggie Sushi Box", "amount": 15.20, "status": "preparing", "promisedMinutes": 35, "actualMinutes": null, "refunded": false },
+    { "id": "Q1005", "customerId": "C002", "placedOn": "2026-12-27", "items": "2x Lamb Gyro", "amount": 21.40, "status": "preparing", "promisedMinutes": 35, "actualMinutes": null, "refunded": false },
+    { "id": "Q1006", "customerId": "C001", "placedOn": "2026-12-27", "items": "1x Ramen Combo", "amount": 19.90, "status": "out_for_delivery", "promisedMinutes": 40, "actualMinutes": null, "refunded": false },
+    { "id": "Q1007", "customerId": "C003", "placedOn": "2026-12-26", "items": "1x Falafel Wrap", "amount": 11.25, "status": "delivered", "promisedMinutes": 30, "actualMinutes": 28, "refunded": false }
+  ]
+}

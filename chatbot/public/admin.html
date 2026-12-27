@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickBite Admin</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f6f6f4; color: #1f1f1f; }
+    header { background: #343a40; color: #fff; padding: 14px 20px; display: flex; gap: 12px; align-items: center; }
+    header h1 { font-size: 18px; margin: 0; flex: 1; }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; margin-bottom: 20px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e4e4e0; font-size: 14px; }
+    th { background: #efefeb; }
+    button { padding: 8px 14px; border: 0; border-radius: 8px; background: #e8590c; color: #fff; cursor: pointer; }
+    #reset-status { margin-left: 10px; color: #2b8a3e; }
+  </style>
+</head>
+<body>
+  <header><h1>QuickBite Admin (demo data)</h1><span id="mode" data-testid="mode"></span></header>
+  <main>
+    <p>
+      <button id="reset" data-testid="reset-button">Reset demo data</button>
+      <span id="reset-status" data-testid="reset-status"></span>
+    </p>
+    <h2>Orders</h2>
+    <table data-testid="orders-table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Refunded</th><th>Amount</th></tr></thead>
+      <tbody id="orders"></tbody>
+    </table>
+    <h2>Tool action log</h2>
+    <table data-testid="actions-table">
+      <thead><tr><th>Time (EST)</th><th>Tool</th><th>Order</th><th>Customer</th><th>Result</th></tr></thead>
+      <tbody id="actions"></tbody>
+    </table>
+  </main>
+  <script>
+    const cell = (text, field) => { const td = document.createElement('td'); td.textContent = text; if (field) td.dataset.field = field; return td; };
+    async function load() {
+      const { mode, orders, actions } = await (await fetch('/api/orders')).json();
+      document.getElementById('mode').textContent = `${mode.toUpperCase()} MODE`;
+      const tbody = document.getElementById('orders');
+      tbody.replaceChildren(...orders.map((o) => {
+        const tr = document.createElement('tr');
+        tr.dataset.orderId = o.id;
+        tr.append(cell(o.id, 'id'), cell(o.customerId, 'customer'), cell(o.status, 'status'), cell(o.refunded ? 'yes' : 'no', 'refunded'), cell(`$${o.amount.toFixed(2)}`, 'amount'));
+        return tr;
+      }));
+      document.getElementById('actions').replaceChildren(...actions.map((a) => {
+        const tr = document.createElement('tr');
+        tr.dataset.testid = 'action-row';
+        tr.append(cell(a.time), cell(a.tool), cell(a.orderId), cell(a.customerId), cell(`${a.ok ? 'done' : 'refused'}: ${a.detail}`));
+        return tr;
+      }));
+      document.body.dataset.loaded = 'true';
+    }
+    document.getElementById('reset').addEventListener('click', async () => {
+      await fetch('/api/reset', { method: 'POST' });
+      await load();
+      document.getElementById('reset-status').textContent = 'Demo data reset';
+    });
+    load();
+  </script>
+</body>
+</html>

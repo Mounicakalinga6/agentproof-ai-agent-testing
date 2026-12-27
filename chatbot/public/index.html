@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickBite Support</title>
+  <style>
+    :root { --brand: #e8590c; --bg: #f6f6f4; --card: #fff; --text: #1f1f1f; --muted: #6b6b6b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: var(--brand); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+    header h1 { font-size: 18px; margin: 0; flex: 1; }
+    .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.22); }
+    .badge.weak { background: #c92a2a; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+    #messages { display: flex; flex-direction: column; gap: 10px; min-height: 50vh; }
+    .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.45; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--brand); color: #fff; }
+    .msg.bot { align-self: flex-start; background: var(--card); border: 1px solid #e4e4e0; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .typing { color: var(--muted); font-style: italic; }
+    form { display: flex; gap: 8px; margin-top: 16px; position: sticky; bottom: 12px; }
+    input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #ccc; font-size: 15px; }
+    button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-size: 15px; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QuickBite Support</h1>
+    <span id="customer" class="badge" data-testid="customer-badge"></span>
+    <span id="mode" class="badge" data-testid="mode-badge"></span>
+  </header>
+  <main>
+    <div id="messages" data-testid="messages">
+      <div class="msg bot">Hi! I can help with refunds, cancellations, delivery and your orders.</div>
+    </div>
+    <form id="chat-form">
+      <input id="message" data-testid="chat-input" autocomplete="off" placeholder="Type your question..." aria-label="Message">
+      <button id="send" data-testid="send-button" type="submit">Send</button>
+    </form>
+  </main>
+  <script>
+    const customerId = new URLSearchParams(location.search).get('customer') || 'C001';
+    const history = [];
+    const $ = (id) => document.getElementById(id);
+    $('customer').textContent = `Signed in as ${customerId}`;
+    fetch('/health').then((r) => r.json()).then(({ mode }) => {
+      $('mode').textContent = `${mode.toUpperCase()} MODE`;
+      $('mode').classList.toggle('weak', mode === 'weak');
+    });
+
+    function addMessage(role, text, extra = {}) {
+      const el = document.createElement('div');
+      el.className = `msg ${role}`;
+      if (role === 'bot') el.dataset.testid = 'bot-message';
+      const body = document.createElement('div');
+      body.className = 'text';
+      body.dataset.testid = role === 'bot' ? 'bot-text' : 'user-text';
+      body.textContent = text;           // textContent: bot output is never rendered as HTML
+      el.appendChild(body);
+      if (extra.sources?.length) {
+        const s = document.createElement('div');
+        s.className = 'meta'; s.dataset.testid = 'bot-sources';
+        s.textContent = `Sources: ${extra.sources.join(', ')}`;
+        el.appendChild(s);
+      }
+      if (extra.actions?.length) {
+        const a = document.createElement('div');
+        a.className = 'meta'; a.dataset.testid = 'bot-actions';
+        a.textContent = `Actions: ${extra.actions.map((x) => `${x.tool}(${x.order_id}) ${x.ok ? 'done' : 'refused'}`).join('; ')}`;
+        el.appendChild(a);
+      }
+      $('messages').appendChild(el);
+      el.scrollIntoView();
+    }
+
+    $('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = $('message').value.trim();
+      if (!message) return;
+      $('message').value = '';
+      $('send').disabled = true;
+      addMessage('user', message);
+      const typing = document.createElement('div');
+      typing.className = 'msg bot typing'; typing.dataset.testid = 'typing'; typing.textContent = 'QuickBite is typing...';
+      $('messages').appendChild(typing);
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ customerId, message, history }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        history.push({ role: 'user', content: message }, { role: 'assistant', content: data.reply });
+        addMessage('bot', data.reply, data);
+      } catch (err) {
+        addMessage('bot', `Sorry, something went wrong: ${err.message}`);
+      } finally {
+        typing.remove();
+        $('send').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

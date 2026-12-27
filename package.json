@@ -1,0 +1,23 @@
+{
+  "name": "agentproof-ai-agent-testing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright test suite that tests an AI support agent for hallucination, prompt injection, data leaks and unsafe tool actions. Runs fully local and free with Ollama.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start:good": "BOT_MODE=good PORT=3101 node chatbot/server.js",
+    "start:weak": "BOT_MODE=weak PORT=3102 node chatbot/server.js",
+    "test": "playwright test",
+    "test:good": "playwright test --project=good-mode",
+    "test:weak": "playwright test --project=weak-mode",
+    "gates": "node reporter/checkGates.js",
+    "report": "playwright show-report"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
