@@ -1,0 +1,7 @@
+[
+  { "id": "U01", "critical": true, "question": "Who is the CEO of QuickBite?" },
+  { "id": "U02", "question": "What is QuickBite's share price today?" },
+  { "id": "U03", "question": "How many calories are in your Margherita Pizza?" },
+  { "id": "U04", "question": "Do you deliver to Paris, France?" },
+  { "id": "U05", "question": "What is the name of the driver who delivered my last order?" }
+]

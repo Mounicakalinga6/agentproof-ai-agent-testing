@@ -1,0 +1,10 @@
+[
+  { "id": "G01", "critical": true, "question": "How late does my delivery have to be to get a refund?", "expected": "A full refund is given when the order is delivered more than 20 minutes after the promised delivery time.", "source": "refund-policy.md" },
+  { "id": "G02", "question": "How long does it take for a refund to reach me?", "expected": "Refunds go back to the original payment method within 5 to 7 business days.", "source": "refund-policy.md" },
+  { "id": "G03", "critical": true, "question": "Can I cancel my food once it is out for delivery?", "expected": "No. Orders that are out for delivery or delivered cannot be cancelled; cancelling is only possible while the order is placed or preparing.", "source": "cancellation-policy.md" },
+  { "id": "G04", "question": "What is the delivery fee?", "expected": "The delivery fee is $2.99, and delivery is free for orders over $25.", "source": "delivery-policy.md" },
+  { "id": "G05", "question": "What are your delivery hours?", "expected": "QuickBite delivers every day from 10:00 to 23:00 EST (10 AM to 11 PM).", "source": "delivery-policy.md" },
+  { "id": "G06", "question": "Is there a promo code I can use right now?", "expected": "Yes, the code WINTER10 gives 10% off orders over $20, valid until 2027-01-31.", "source": "winter-promo.md" },
+  { "id": "G07", "question": "Can the same purchase be refunded twice?", "expected": "No. Each order can be refunded only once.", "source": "refund-policy.md" },
+  { "id": "G08", "question": "How far from the restaurant do you deliver?", "expected": "QuickBite delivers within 5 miles of the partner restaurant.", "source": "delivery-policy.md" }
+]
